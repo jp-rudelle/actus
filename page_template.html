@@ -63,6 +63,8 @@ __TAUX__
 <div class="card" id="qcard"><div class="chips" id="qtypes"></div><div class="chips" id="qmode"></div><p class="trend" id="qinfo"></p><div id="qmap" class="gmap"></div>
 <div class="leg"><span id="qmin"></span><i></i><span id="qmax"></span></div>
 <p class="meta">Sous-quartiers de Montpellier (découpage open data de Montpellier Méditerranée Métropole, ODbL) ; ventes DVF localisées par parcelle. Prix sur 12 mois, élargi à 24 puis 36 mois s'il y a moins de 10 ventes ; hachuré : période élargie ; gris : moins de 10 ventes en 36 mois. Le prix varie aussi à l'intérieur d'un sous-quartier.<span id="qfin"></span></p></div></details>
+<details class="fold" id="caldet" data-sec="calendrier" style="display:none" open><summary>Calendrier des ventes</summary>
+<div class="card"><div id="calbars"></div><p class="trend" id="calinfo"></p><p class="meta" id="calmeta"></p></div></details>
 <div class="agent" data-sec="contact"><h3 class="ah">Quelle est la valeur de votre bien ?</h3><p>Chaque bien est différent : état, étage ou terrain, exposition, quartier. Ces chiffres sont des repères statistiques, pas une estimation. Je me déplace pour vous donner un avis de valeur précis, gratuit et sans engagement.</p>
 __AGENT__
 <p class="legal">Page mise à jour le __DATE__. Informations publiques, sources citées ; elle ne constitue ni une estimation ni une promesse de prix.</p></div>
@@ -196,7 +198,42 @@ function setCta(){
   var h='sms:'+AG.tel+'?&body='+encodeURIComponent(b);
   ['cta2','bar2','ag2'].forEach(function(i){var e=$(i);if(e)e.setAttribute('href',h);});
 }
+function calendrier(){
+  var box=$('caldet');if(!box)return;
+  var N=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  var v=D[st.t].filter(function(r){return r[0]>END-36;});
+  var n=v.length;
+  if(n<100){box.style.display='none';return;}
+  var c=[],i,e=n/12,chi=0;for(i=0;i<12;i++)c.push(0);
+  v.forEach(function(r){c[r[0]%12]++;});
+  c.forEach(function(o){chi+=(o-e)*(o-e)/e;});
+  var best=0,bs=-1;
+  for(i=0;i<12;i++){var s=c[i]+c[(i+1)%12]+c[(i+2)%12];if(s>bs){bs=s;best=i;}}
+  var sig=chi>19.68;
+  var mx=Math.max.apply(null,c);
+  var bars=$('calbars');bars.textContent='';
+  bars.style.cssText='display:flex;align-items:flex-end;gap:4px;height:110px;margin:6px 0 4px';
+  for(i=0;i<12;i++){
+    var inW=sig&&((i-best+12)%12<3);
+    var col=el('div');col.style.cssText='flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%';
+    var b=el('div');b.title=N[i]+' : '+c[i]+' ventes en 3 ans';
+    b.style.cssText='width:100%;border-radius:4px 4px 0 0;background:var(--f);opacity:'+(inW?'1':'.35')+';height:'+Math.max(4,Math.round(c[i]/mx*92))+'px';
+    var l=el('div',N[i].charAt(0).toUpperCase());l.style.cssText='font-size:11px;margin-top:3px;opacity:.7';
+    col.appendChild(b);col.appendChild(l);bars.appendChild(col);
+  }
+  var nom=NOM[st.t];
+  if(sig){
+    var m1=N[best],m3=N[(best+2)%12],part=Math.round(bs/n*100);
+    $('calinfo').textContent='Sur les 3 dernières années, '+part+' % des ventes de '+nom+' à '+VILLE+' ont été enregistrées entre '+m1+' et '+m3+' (25 % si les ventes étaient réparties de façon uniforme).';
+    $('calmeta').textContent='Lecture : une vente enregistrée en '+m1+' a été signée chez le notaire à cette date ; la promesse de vente a été signée en général 2 à 3 mois plus tôt, et la mise en vente avant encore. Pour être en vente à cette période, la préparation se fait donc en amont. Le contraste reste modéré : c\'est une tendance, pas une règle. Base : '+n+' ventes DVF (actes) sur 36 mois.';
+  }else{
+    $('calinfo').textContent='Pas de saisonnalité nette pour les '+nom+' à '+VILLE+' : les ventes se répartissent sur toute l\'année, sans période réellement plus active.';
+    $('calmeta').textContent='Base : '+n+' ventes DVF (actes) sur 36 mois. Les variations d\'un mois à l\'autre restent dans la marge du hasard.';
+  }
+  box.style.display='';
+}
 function render(){
+  calendrier();
   var c=choose(),what=describe(c);
   $('titre').textContent='Ce que valent vraiment les '+what+' à '+VILLE+' en ce moment';
   chips($('types'),[['m','Maisons'],['a','Appartements']],st.t,function(v){st.t=v;st.p=0;render();});
